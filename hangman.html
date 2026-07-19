@@ -339,7 +339,7 @@ mainBtn.addEventListener('click', () => {
   if (phase === 'setup') {
     const val = wordInput.value.trim();
     if (!val) { wordInput.focus(); return; }
-    secretWord = val.toUpperCase();
+    secretWord = val.normalize('NFC').toUpperCase();
     hint = hintInput.value.trim();
     guesserNameSpan.textContent = names()[guesserIdx()];
     setPhase('handoff');
