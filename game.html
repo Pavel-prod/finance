@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Игра">
+<meta name="theme-color" content="#EFE7D9">
+<title>Крестики-нолики 💕</title>
+<style>
+:root{--bg:#EFE7D9;--card:#FDFAF6;--border:#E0D0BB;--hair:#E8DBCA;--brown:#3B2109;--brownL:#F4EAE0;--rose:#C4436B;--roseL:#FBE9EE;--forest:#2A5C3A;--forestL:#E6F2EC;--ink:#1C0D04;--body:#3A2618;--sub:#78604E;--muted:#A89078;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,'Inter',system-ui,sans-serif;max-width:430px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(env(safe-area-inset-bottom,0px) + 24px);min-height:100vh;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;font-weight:800;letter-spacing:-0.6px;text-align:center}
+.sub{text-align:center;font-size:12px;letter-spacing:1.5px;color:var(--sub);font-weight:600;text-transform:uppercase}
+
+.scoreboard{display:flex;gap:10px}
+.score{flex:1;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px 10px;text-align:center;box-shadow:0 1px 2px rgba(40,16,4,.07),0 4px 12px rgba(40,16,4,.05);transition:transform .15s ease, box-shadow .15s ease;position:relative}
+.score.turn{transform:translateY(-3px);box-shadow:0 6px 18px rgba(196,67,107,.18)}
+.score .mark{font-size:26px;line-height:1}
+.score .name{font-size:11px;font-weight:700;color:var(--sub);margin-top:4px;letter-spacing:.3px}
+.score .pts{font-size:20px;font-weight:800;margin-top:2px}
+.score.p1.turn{border-color:var(--rose)}
+.score.p2.turn{border-color:var(--forest)}
+.turn-dot{position:absolute;top:8px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--rose);opacity:0;transition:opacity .15s}
+.score.p2 .turn-dot{background:var(--forest)}
+.score.turn .turn-dot{opacity:1}
+
+.namesRow{display:flex;gap:10px}
+.namesRow input{flex:1;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;color:var(--ink);text-align:center}
+.namesRow input:focus{border-color:var(--rose);outline:none}
+
+.board{background:var(--card);border:1px solid var(--border);border-radius:20px;box-shadow:0 1px 2px rgba(40,16,4,.07),0 4px 12px rgba(40,16,4,.05);padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cell{aspect-ratio:1;background:var(--brownL);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;transition:transform .12s ease, background .2s ease;border:none}
+.cell:active{transform:scale(.94)}
+.cell.win{background:var(--roseL)}
+.cell .mark-in{animation:pop .22s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+
+.status{text-align:center;font-size:15px;font-weight:700;min-height:20px;color:var(--body)}
+
+.actions{display:flex;gap:10px}
+.btn{flex:1;padding:13px;border-radius:14px;border:none;font-size:14px;font-weight:700;text-align:center}
+.btn.primary{background:linear-gradient(160deg,#3B2109,#5C3418);color:#FFF3E0}
+.btn.ghost{background:var(--card);border:1px solid var(--border);color:var(--body)}
+.btn:active{opacity:.85}
+
+.overlay{position:fixed;inset:0;background:rgba(28,13,4,.55);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.overlay.show{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-width:430px;background:var(--card);border-radius:24px 24px 0 0;padding:26px 22px calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;transform:translateY(100%);transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.overlay.show .sheet{transform:translateY(0)}
+.sheet .big{font-size:44px;margin-bottom:6px}
+.sheet h2{font-size:19px;font-weight:800;margin-bottom:4px}
+.sheet p{font-size:13px;color:var(--sub);margin-bottom:18px}
+.dare-box{background:var(--roseL);border-radius:14px;padding:14px;font-size:13px;font-weight:600;color:var(--rose);margin-bottom:18px}
+
+.hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20}
+.heart{position:absolute;top:-20px;font-size:20px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg);opacity:0}}
+</style>
+</head>
+<body>
+
+<div>
+  <div class="sub">Пара на вечер</div>
+  <h1>Крестики-нолики 💕</h1>
+</div>
+
+<div class="namesRow">
+  <input id="name1" maxlength="12" value="Она" />
+  <input id="name2" maxlength="12" value="Он" />
+</div>
+
+<div class="scoreboard">
+  <div class="score p1" id="scoreCard1">
+    <div class="turn-dot"></div>
+    <div class="mark">❌</div>
+    <div class="name" id="label1">Она</div>
+    <div class="pts" id="pts1">0</div>
+  </div>
+  <div class="score p2" id="scoreCard2">
+    <div class="turn-dot"></div>
+    <div class="mark">⭕</div>
+    <div class="name" id="label2">Он</div>
+    <div class="pts" id="pts2">0</div>
+  </div>
+</div>
+
+<div class="status" id="status">Ход: Она ❌</div>
+
+<div class="board" id="board"></div>
+
+<div class="actions">
+  <button class="btn ghost" id="resetScore">Сбросить счёт</button>
+  <button class="btn primary" id="newRound">Новый раунд</button>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="big" id="resultEmoji">🎉</div>
+    <h2 id="resultTitle">Победа!</h2>
+    <p id="resultSub">Раунд завершён</p>
+    <div class="dare-box" id="dareBox"></div>
+    <button class="btn primary" id="continueBtn">Дальше</button>
+  </div>
+</div>
+
+<script>
+const DARES = [
+  "Проигравший делает комплимент победителю 💬",
+  "Проигравший обнимает победителя 10 секунд 🤗",
+  "Проигравший наливает победителю чай/кофе ☕",
+  "Проигравший придумывает победителю ласковое прозвище 🐣",
+  "Проигравший целует победителя в щёку 😘",
+  "Проигравший делает победителю массаж плеч 2 минуты 💆",
+  "Проигравший рассказывает, что ему нравится в победителе 💗",
+  "Победитель выбирает следующий фильм/сериал на вечер 🍿",
+  "Проигравший поёт куплет любимой песни победителя 🎤",
+  "Проигравший делает победителю чай и комплимент 😊"
+];
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const name1El = document.getElementById('name1');
+const name2El = document.getElementById('name2');
+const label1El = document.getElementById('label1');
+const label2El = document.getElementById('label2');
+const pts1El = document.getElementById('pts1');
+const pts2El = document.getElementById('pts2');
+const scoreCard1 = document.getElementById('scoreCard1');
+const scoreCard2 = document.getElementById('scoreCard2');
+const overlay = document.getElementById('overlay');
+const resultEmoji = document.getElementById('resultEmoji');
+const resultTitle = document.getElementById('resultTitle');
+const resultSub = document.getElementById('resultSub');
+const dareBox = document.getElementById('dareBox');
+
+let cells = Array(9).fill(null);
+let current = 1; // 1 = ❌, 2 = ⭕
+let gameOver = false;
+let scores = { 1: 0, 2: 0 };
+
+const WIN_LINES = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+function names(){ return { 1: name1El.value.trim() || 'Игрок 1', 2: name2El.value.trim() || 'Игрок 2' }; }
+
+function renderNames(){
+  const n = names();
+  label1El.textContent = n[1];
+  label2El.textContent = n[2];
+  statusEl.textContent = gameOver ? statusEl.textContent : `Ход: ${n[current]} ${current===1?'❌':'⭕'}`;
+}
+name1El.addEventListener('input', renderNames);
+name2El.addEventListener('input', renderNames);
+
+function buildBoard(){
+  boardEl.innerHTML = '';
+  cells.forEach((val, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'cell';
+    btn.dataset.i = i;
+    if (val) btn.innerHTML = `<span class="mark-in">${val === 1 ? '❌' : '⭕'}</span>`;
+    btn.addEventListener('click', () => onCellClick(i));
+    boardEl.appendChild(btn);
+  });
+}
+
+function onCellClick(i){
+  if (gameOver || cells[i]) return;
+  cells[i] = current;
+  buildBoard();
+
+  const line = getWinLine();
+  if (line){
+    gameOver = true;
+    scores[current]++;
+    updateScores();
+    highlightLine(line);
+    launchHearts();
+    setTimeout(() => showResult('win'), 350);
+    return;
+  }
+  if (cells.every(c => c)){
+    gameOver = true;
+    setTimeout(() => showResult('draw'), 250);
+    return;
+  }
+  current = current === 1 ? 2 : 1;
+  updateTurnUI();
+}
+
+function getWinLine(){
+  for (const line of WIN_LINES){
+    const [a,b,c] = line;
+    if (cells[a] && cells[a] === cells[b] && cells[b] === cells[c]) return line;
+  }
+  return null;
+}
+
+function highlightLine(line){
+  const btns = boardEl.querySelectorAll('.cell');
+  line.forEach(i => btns[i].classList.add('win'));
+}
+
+function updateScores(){
+  pts1El.textContent = scores[1];
+  pts2El.textContent = scores[2];
+}
+
+function updateTurnUI(){
+  const n = names();
+  statusEl.textContent = `Ход: ${n[current]} ${current===1?'❌':'⭕'}`;
+  scoreCard1.classList.toggle('turn', current === 1);
+  scoreCard2.classList.toggle('turn', current === 2);
+}
+
+function showResult(type){
+  const n = names();
+  if (type === 'draw'){
+    resultEmoji.textContent = '🤝';
+    resultTitle.textContent = 'Ничья!';
+    resultSub.textContent = 'Оба заслуживают награду';
+    dareBox.textContent = DARES[Math.floor(Math.random() * DARES.length)];
+  } else {
+    const winner = n[current];
+    const loser = n[current === 1 ? 2 : 1];
+    resultEmoji.textContent = current === 1 ? '❌' : '⭕';
+    resultTitle.textContent = `${winner} побеждает!`;
+    resultSub.textContent = `${loser}, готовься к фанту 😉`;
+    dareBox.textContent = DARES[Math.floor(Math.random() * DARES.length)];
+  }
+  overlay.classList.add('show');
+}
+
+document.getElementById('continueBtn').addEventListener('click', () => {
+  overlay.classList.remove('show');
+  startRound(true);
+});
+
+document.getElementById('newRound').addEventListener('click', () => startRound(true));
+
+document.getElementById('resetScore').addEventListener('click', () => {
+  scores = { 1: 0, 2: 0 };
+  updateScores();
+  startRound(false);
+});
+
+function startRound(alternateStarter){
+  cells = Array(9).fill(null);
+  gameOver = false;
+  if (alternateStarter) current = current === 1 ? 2 : 1; else current = 1;
+  buildBoard();
+  updateTurnUI();
+}
+
+function launchHearts(){
+  const layer = document.createElement('div');
+  layer.className = 'hearts';
+  document.body.appendChild(layer);
+  const emojis = ['💖','💕','💗','✨','💘'];
+  for (let i = 0; i < 24; i++){
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    h.style.left = Math.random() * 100 + '%';
+    h.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+    h.style.fontSize = (16 + Math.random() * 16) + 'px';
+    layer.appendChild(h);
+  }
+  setTimeout(() => layer.remove(), 3600);
+}
+
+renderNames();
+buildBoard();
+updateTurnUI();
+</script>
+</body>
+</html>
