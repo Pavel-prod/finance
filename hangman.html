@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Угадай слово">
+<meta name="theme-color" content="#17362B">
+<title>Угадай слово — игра на двоих</title>
+<style>
+:root{
+  --bg:#EAE1C6;
+  --bg-2:#E0D5B2;
+  --felt:#1F4A3B;
+  --felt-2:#28594A;
+  --gold:#B8802E;
+  --gold-bright:#C99236;
+  --ink:#241C10;
+  --sub:#6E5F41;
+  --paper:#FBF6E9;
+  --paper-border:#DED0A6;
+  --plum:#8E2F4E;
+  --plum-soft:#F3DEE5;
+  --shadow: 0 10px 28px rgba(23,20,8,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0E1A15; --bg-2:#0A140F; --felt:#173A2D; --felt-2:#1F4A3A;
+    --gold:#D8A751; --gold-bright:#E7BC6C; --ink:#F1E8D3; --sub:#AE9E7C;
+    --paper:#20291F; --paper-border:#3A4536; --plum:#D9799A; --plum-soft:#3A2530;
+    --shadow: 0 10px 32px rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1A15; --bg-2:#0A140F; --felt:#173A2D; --felt-2:#1F4A3A;
+  --gold:#D8A751; --gold-bright:#E7BC6C; --ink:#F1E8D3; --sub:#AE9E7C;
+  --paper:#20291F; --paper-border:#3A4536; --plum:#D9799A; --plum-soft:#3A2530;
+  --shadow: 0 10px 32px rgba(0,0,0,.45);
+}
+:root[data-theme="light"]{
+  --bg:#EAE1C6; --bg-2:#E0D5B2; --felt:#1F4A3B; --felt-2:#28594A;
+  --gold:#B8802E; --gold-bright:#C99236; --ink:#241C10; --sub:#6E5F41;
+  --paper:#FBF6E9; --paper-border:#DED0A6; --plum:#8E2F4E; --plum-soft:#F3DEE5;
+  --shadow: 0 10px 28px rgba(23,20,8,.18);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%}
+body{
+  background:radial-gradient(ellipse 120% 70% at 50% 0%, var(--bg-2), var(--bg) 65%);
+  color:var(--ink);
+  font-family:-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;
+  min-height:100vh;display:flex;justify-content:center;
+  padding:calc(env(safe-area-inset-top,0px) + 22px) 18px calc(env(safe-area-inset-bottom,0px) + 28px);
+}
+.stage{width:100%;max-width:420px;display:flex;flex-direction:column;gap:18px}
+
+.eyebrow{font-size:11px;letter-spacing:3px;color:var(--sub);font-weight:600;text-transform:uppercase;text-align:center}
+h1{font-family:Georgia,'Iowan Old Style','Noto Serif',serif;font-size:29px;font-weight:700;letter-spacing:.2px;text-align:center;margin-top:2px;text-wrap:balance}
+
+.tablecard{
+  background:linear-gradient(180deg,var(--felt),var(--felt-2));border-radius:24px;padding:18px;
+  box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,.06);
+  display:flex;flex-direction:column;gap:16px;position:relative;
+}
+.tablecard::before{content:"";position:absolute;inset:8px;border:1px solid rgba(216,167,81,.22);border-radius:18px;pointer-events:none}
+
+.namesRow{display:flex;gap:10px}
+.nametag{flex:1;display:flex;flex-direction:column;gap:6px;align-items:center}
+.nametag label{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:rgba(251,246,233,.55);font-weight:700}
+.nametag input{width:100%;background:rgba(251,246,233,.08);border:1px solid rgba(216,167,81,.3);border-radius:10px;padding:8px;font-size:13px;font-weight:600;color:var(--paper);text-align:center;font-family:inherit}
+.nametag input:focus{outline:none;border-color:var(--gold-bright)}
+
+.scoreboard{display:flex;gap:10px}
+.score{flex:1;background:var(--paper);border:1px solid var(--paper-border);border-radius:16px;padding:11px 8px;text-align:center;position:relative;transition:transform .18s ease, box-shadow .18s ease}
+.score.active{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,.22)}
+.score .role{font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;height:13px}
+.score.p1 .role{color:var(--gold)}
+.score.p2 .role{color:var(--plum)}
+.score .pname{font-size:12.5px;font-weight:700;color:var(--ink);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score .pts{font-size:19px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;color:var(--sub)}
+
+.status{text-align:center;font-size:14px;font-weight:600;min-height:20px;color:rgba(251,246,233,.85)}
+.status b{color:var(--gold-bright);font-weight:800}
+
+.phase{display:flex;flex-direction:column;gap:12px}
+.field label{display:block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:rgba(251,246,233,.6);font-weight:700;margin-bottom:6px}
+.field input{width:100%;background:var(--paper);border:1px solid var(--paper-border);border-radius:12px;padding:12px 14px;font-size:16px;font-weight:600;color:var(--ink);font-family:inherit;letter-spacing:2px}
+.field input#hintInput{letter-spacing:normal;font-size:14px;font-weight:500}
+.field input:focus{outline:none;border-color:var(--gold-bright)}
+.hint-note{font-size:11.5px;color:rgba(251,246,233,.5);text-align:center;line-height:1.4}
+
+.handoff{text-align:center;padding:10px 4px;display:flex;flex-direction:column;gap:14px}
+.handoff .icon{font-size:34px}
+.handoff p{color:rgba(251,246,233,.85);font-size:14px;line-height:1.5}
+.handoff p b{color:var(--gold-bright)}
+
+.hangmanWrap{display:flex;justify-content:center}
+.hangmanWrap svg{width:118px;height:150px}
+
+.wordDisplay{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 5px;padding:2px 4px}
+.letterBox{min-width:22px;height:34px;display:flex;align-items:center;justify-content:center;border-bottom:3px solid var(--gold-bright);font-family:Georgia,'Iowan Old Style',serif;font-size:22px;font-weight:700;color:var(--paper)}
+.letterBox.gap{border-bottom:none;width:14px;min-width:14px}
+.letterBox.punct{border-bottom:none;color:rgba(251,246,233,.7)}
+
+.hintRow{text-align:center;font-size:12.5px;color:rgba(251,246,233,.65);background:rgba(0,0,0,.15);border-radius:10px;padding:8px 10px}
+.hintRow b{color:var(--gold-bright)}
+
+.keyboard{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.key{aspect-ratio:1;background:var(--paper);border:1px solid var(--paper-border);border-radius:9px;font-family:Georgia,serif;font-size:15px;font-weight:700;color:var(--ink);display:flex;align-items:center;justify-content:center}
+.key:active{transform:scale(.9)}
+.key.correct{background:var(--gold-bright);border-color:var(--gold-bright);color:#241C10}
+.key.wrong{background:transparent;border-color:rgba(251,246,233,.15);color:rgba(251,246,233,.25);text-decoration:line-through}
+.key.disabledKey{pointer-events:none}
+
+.attemptsNote{text-align:center;font-size:12px;color:rgba(251,246,233,.6)}
+.attemptsNote b{color:var(--plum)}
+
+.actions{display:flex;gap:10px}
+.btn{flex:1;padding:13px;border-radius:13px;border:none;font-size:13px;font-weight:700;text-align:center;font-family:inherit;letter-spacing:.2px}
+.btn.primary{background:linear-gradient(160deg,var(--gold-bright),var(--gold));color:#241C10;box-shadow:0 4px 14px rgba(184,128,46,.35)}
+.btn.ghost{background:rgba(251,246,233,.06);border:1px solid rgba(216,167,81,.25);color:rgba(251,246,233,.85)}
+.btn:active{opacity:.85;transform:translateY(1px)}
+.btn:disabled{opacity:.4}
+
+.overlay{position:fixed;inset:0;background:rgba(10,16,12,.6);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.overlay.show{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-width:420px;background:var(--paper);border-radius:22px 22px 0 0;padding:26px 24px calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;transform:translateY(100%);transition:transform .28s cubic-bezier(.34,1.56,.64,1);border-top:3px solid var(--gold-bright)}
+.overlay.show .sheet{transform:translateY(0)}
+.sheet .big{font-family:Georgia,'Iowan Old Style',serif;font-size:34px;font-weight:700;margin-bottom:6px}
+.sheet h2{font-size:19px;font-weight:800;margin-bottom:4px;color:var(--ink)}
+.sheet p{font-size:13px;color:var(--sub);margin-bottom:14px}
+.reveal-word{font-family:Georgia,serif;font-size:18px;font-weight:700;color:var(--plum);letter-spacing:1px;margin-bottom:14px}
+.dare-box{background:var(--plum-soft);border:1px solid rgba(142,47,78,.25);border-radius:14px;padding:14px;font-size:13.5px;font-weight:600;color:var(--plum);margin-bottom:18px;line-height:1.4}
+
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20}
+.bit{position:absolute;top:-16px;border-radius:2px;animation:drop linear forwards}
+@keyframes drop{to{transform:translateY(112vh) rotate(540deg);opacity:0}}
+
+@media (prefers-reduced-motion: reduce){
+  .bit{animation:none;display:none}
+  #hangSvg path, #hangSvg circle{transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div>
+    <div class="eyebrow">Игра на двоих · один телефон</div>
+    <h1>Угадай слово</h1>
+  </div>
+
+  <div class="tablecard">
+    <div class="namesRow">
+      <div class="nametag">
+        <label>Игрок 1</label>
+        <input id="name1" maxlength="12" value="Она" />
+      </div>
+      <div class="nametag">
+        <label>Игрок 2</label>
+        <input id="name2" maxlength="12" value="Он" />
+      </div>
+    </div>
+
+    <div class="scoreboard">
+      <div class="score p1" id="scoreCard1">
+        <div class="role" id="role1"></div>
+        <div class="pname" id="label1">Она</div>
+        <div class="pts" id="pts1">0</div>
+      </div>
+      <div class="score p2" id="scoreCard2">
+        <div class="role" id="role2"></div>
+        <div class="pname" id="label2">Он</div>
+        <div class="pts" id="pts2">0</div>
+      </div>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <!-- Phase: setup -->
+    <div class="phase" id="phaseSetup">
+      <div class="field">
+        <label>Слово или фраза</label>
+        <input type="password" id="wordInput" autocomplete="off" autocapitalize="off" placeholder="Загадай что-нибудь" />
+      </div>
+      <div class="field">
+        <label>Подсказка (необязательно)</label>
+        <input type="text" id="hintInput" autocomplete="off" placeholder="Например: место нашего первого свидания" />
+      </div>
+      <div class="hint-note">Соперник не увидит слово, пока не нажмёт «Готов угадывать» — экран скроет буквы точками.</div>
+    </div>
+
+    <!-- Phase: handoff -->
+    <div class="phase handoff" id="phaseHandoff" style="display:none">
+      <div class="icon">🔒</div>
+      <p>Слово спрятано.<br>Передай телефон игроку <b id="guesserNameSpan"></b>.</p>
+    </div>
+
+    <!-- Phase: guess -->
+    <div class="phase" id="phaseGuess" style="display:none">
+      <div class="hangmanWrap">
+        <svg id="hangSvg" viewBox="0 0 100 130">
+          <path d="M10,120 L60,120" stroke="var(--gold-bright)" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M20,120 L20,10" stroke="var(--gold-bright)" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M20,10 L65,10" stroke="var(--gold-bright)" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M20,25 L35,10" stroke="var(--gold-bright)" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path d="M65,10 L65,25" stroke="var(--gold-bright)" stroke-width="3" fill="none"/>
+          <circle id="p0" cx="65" cy="35" r="10" stroke="var(--plum)" stroke-width="4" fill="none"/>
+          <path id="p1" d="M65,45 L65,80" stroke="var(--plum)" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path id="p2" d="M65,52 L50,68" stroke="var(--plum)" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path id="p3" d="M65,52 L80,68" stroke="var(--plum)" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path id="p4" d="M65,80 L52,105" stroke="var(--plum)" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <path id="p5" d="M65,80 L78,105" stroke="var(--plum)" stroke-width="4" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+      <div class="attemptsNote">Осталось попыток: <b id="attemptsLeft">6</b></div>
+      <div class="wordDisplay" id="wordDisplay"></div>
+      <div class="hintRow" id="hintRow" style="display:none">Подсказка: <b id="hintText"></b></div>
+      <div class="keyboard" id="keyboard"></div>
+    </div>
+  </div>
+
+  <div class="actions" id="actionsRow">
+    <button class="btn ghost" id="resetScore">Сбросить счёт</button>
+    <button class="btn primary" id="mainBtn">Спрятать и передать</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="big" id="resultIcon">🎉</div>
+    <h2 id="resultTitle">Угадано!</h2>
+    <p id="resultSub">Раунд завершён</p>
+    <div class="reveal-word" id="revealWord"></div>
+    <div class="dare-box" id="dareBox"></div>
+    <button class="btn primary" id="continueBtn">Дальше</button>
+  </div>
+</div>
+
+<script>
+const DARES = [
+  "Проигравший делает победителю искренний комплимент",
+  "Проигравший обнимает победителя 10 секунд",
+  "Проигравший наливает победителю чай или кофе",
+  "Проигравший придумывает победителю новое ласковое прозвище",
+  "Проигравший целует победителя в щёку",
+  "Проигравший делает победителю массаж плеч 2 минуты",
+  "Проигравший рассказывает, что ему больше всего нравится в победителе",
+  "Победитель выбирает, что смотреть сегодня вечером",
+  "Проигравший поёт куплет любимой песни победителя",
+  "Проигравший делает победителю чай и один честный комплимент"
+];
+const ALPHABET = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".split('');
+const MAX_WRONG = 6;
+
+const name1El = document.getElementById('name1');
+const name2El = document.getElementById('name2');
+const label1El = document.getElementById('label1');
+const label2El = document.getElementById('label2');
+const role1El = document.getElementById('role1');
+const role2El = document.getElementById('role2');
+const pts1El = document.getElementById('pts1');
+const pts2El = document.getElementById('pts2');
+const scoreCard1 = document.getElementById('scoreCard1');
+const scoreCard2 = document.getElementById('scoreCard2');
+const statusEl = document.getElementById('status');
+
+const phaseSetup = document.getElementById('phaseSetup');
+const phaseHandoff = document.getElementById('phaseHandoff');
+const phaseGuess = document.getElementById('phaseGuess');
+const guesserNameSpan = document.getElementById('guesserNameSpan');
+const wordInput = document.getElementById('wordInput');
+const hintInput = document.getElementById('hintInput');
+const wordDisplay = document.getElementById('wordDisplay');
+const hintRow = document.getElementById('hintRow');
+const hintText = document.getElementById('hintText');
+const keyboardEl = document.getElementById('keyboard');
+const attemptsLeftEl = document.getElementById('attemptsLeft');
+const mainBtn = document.getElementById('mainBtn');
+const resetScoreBtn = document.getElementById('resetScore');
+
+const overlay = document.getElementById('overlay');
+const resultIcon = document.getElementById('resultIcon');
+const resultTitle = document.getElementById('resultTitle');
+const resultSub = document.getElementById('resultSub');
+const revealWord = document.getElementById('revealWord');
+const dareBox = document.getElementById('dareBox');
+
+let scores = { 1: 0, 2: 0 };
+let setterIdx = 1;
+let secretWord = '';
+let hint = '';
+let guessed = new Set();
+let wrongCount = 0;
+let phase = 'setup';
+
+function names(){ return { 1: name1El.value.trim() || 'Игрок 1', 2: name2El.value.trim() || 'Игрок 2' }; }
+function guesserIdx(){ return setterIdx === 1 ? 2 : 1; }
+function isLetter(ch){ return /[А-ЯЁ]/i.test(ch); }
+
+function renderNames(){
+  const n = names();
+  label1El.textContent = n[1];
+  label2El.textContent = n[2];
+  updateRoles();
+}
+name1El.addEventListener('input', renderNames);
+name2El.addEventListener('input', renderNames);
+
+function updateScores(){ pts1El.textContent = scores[1]; pts2El.textContent = scores[2]; }
+
+function updateRoles(){
+  const n = names();
+  const setterLabel = phase === 'guess' ? '' : 'загадывает';
+  const guesserLabel = phase === 'guess' ? 'угадывает' : '';
+  role1El.textContent = setterIdx === 1 ? setterLabel : guesserLabel;
+  role2El.textContent = setterIdx === 2 ? setterLabel : guesserLabel;
+  scoreCard1.classList.toggle('active', phase === 'guess' ? guesserIdx() === 1 : setterIdx === 1);
+  scoreCard2.classList.toggle('active', phase === 'guess' ? guesserIdx() === 2 : setterIdx === 2);
+
+  if (phase === 'setup') statusEl.innerHTML = `Загадывает <b>${n[setterIdx]}</b>`;
+  else if (phase === 'handoff') statusEl.innerHTML = `Передача телефона`;
+  else statusEl.innerHTML = `Угадывает <b>${n[guesserIdx()]}</b>`;
+}
+
+function setPhase(next){
+  phase = next;
+  phaseSetup.style.display = next === 'setup' ? 'flex' : 'none';
+  phaseHandoff.style.display = next === 'handoff' ? 'flex' : 'none';
+  phaseGuess.style.display = next === 'guess' ? 'flex' : 'none';
+  mainBtn.style.display = next === 'guess' ? 'none' : 'block';
+  mainBtn.textContent = next === 'setup' ? 'Спрятать и передать' : 'Я готов(а) угадывать';
+  updateRoles();
+}
+
+mainBtn.addEventListener('click', () => {
+  if (phase === 'setup') {
+    const val = wordInput.value.trim();
+    if (!val) { wordInput.focus(); return; }
+    secretWord = val.toUpperCase();
+    hint = hintInput.value.trim();
+    guesserNameSpan.textContent = names()[guesserIdx()];
+    setPhase('handoff');
+  } else if (phase === 'handoff') {
+    beginGuessing();
+  }
+});
+
+function beginGuessing(){
+  guessed = new Set();
+  wrongCount = 0;
+  attemptsLeftEl.textContent = MAX_WRONG;
+  hintRow.style.display = hint ? 'block' : 'none';
+  hintText.textContent = hint;
+  resetHangman();
+  renderWord();
+  renderKeyboard();
+  setPhase('guess');
+}
+
+function renderWord(){
+  wordDisplay.innerHTML = '';
+  for (const ch of secretWord){
+    if (ch === ' '){
+      const g = document.createElement('div');
+      g.className = 'letterBox gap';
+      wordDisplay.appendChild(g);
+      continue;
+    }
+    const box = document.createElement('div');
+    if (!isLetter(ch)){
+      box.className = 'letterBox punct';
+      box.textContent = ch;
+    } else {
+      box.className = 'letterBox';
+      box.textContent = guessed.has(ch) ? ch : '';
+    }
+    wordDisplay.appendChild(box);
+  }
+}
+
+function renderKeyboard(){
+  keyboardEl.innerHTML = '';
+  ALPHABET.forEach(letter => {
+    const btn = document.createElement('button');
+    btn.className = 'key';
+    btn.textContent = letter;
+    if (guessed.has(letter)){
+      btn.classList.add(secretWord.includes(letter) ? 'correct' : 'wrong', 'disabledKey');
+    }
+    btn.addEventListener('click', () => onGuess(letter));
+    keyboardEl.appendChild(btn);
+  });
+}
+
+function onGuess(letter){
+  if (guessed.has(letter) || phase !== 'guess') return;
+  guessed.add(letter);
+  const hit = secretWord.includes(letter);
+  renderWord();
+  renderKeyboard();
+
+  if (hit){
+    const solved = [...secretWord].filter(isLetter).every(ch => guessed.has(ch));
+    if (solved){ finishRound(true); return; }
+  } else {
+    wrongCount++;
+    attemptsLeftEl.textContent = MAX_WRONG - wrongCount;
+    revealHangmanPart(wrongCount - 1);
+    if (wrongCount >= MAX_WRONG){ finishRound(false); return; }
+  }
+}
+
+function resetHangman(){
+  for (let i = 0; i < MAX_WRONG; i++){
+    const el = document.getElementById('p' + i);
+    const len = el.getTotalLength();
+    el.style.transition = 'none';
+    el.style.strokeDasharray = len;
+    el.style.strokeDashoffset = len;
+  }
+}
+
+function revealHangmanPart(i){
+  const el = document.getElementById('p' + i);
+  if (!el) return;
+  requestAnimationFrame(() => {
+    el.style.transition = 'stroke-dashoffset .5s ease';
+    el.style.strokeDashoffset = 0;
+  });
+}
+
+function finishRound(guesserWon){
+  const n = names();
+  const winnerIdx = guesserWon ? guesserIdx() : setterIdx;
+  scores[winnerIdx]++;
+  updateScores();
+
+  if (guesserWon){
+    resultIcon.textContent = '🎉';
+    resultTitle.textContent = n[guesserIdx()] + ' угадал(а) слово!';
+    resultSub.textContent = 'Отличная догадка';
+    launchConfetti();
+  } else {
+    resultIcon.textContent = '🪢';
+    resultTitle.textContent = n[setterIdx] + ' побеждает!';
+    resultSub.textContent = n[guesserIdx()] + ' не успел(а) угадать';
+  }
+  revealWord.textContent = secretWord;
+  dareBox.textContent = DARES[Math.floor(Math.random() * DARES.length)];
+  overlay.classList.add('show');
+}
+
+document.getElementById('continueBtn').addEventListener('click', () => {
+  overlay.classList.remove('show');
+  setterIdx = guesserIdx();
+  wordInput.value = '';
+  hintInput.value = '';
+  setPhase('setup');
+  wordInput.focus();
+});
+
+resetScoreBtn.addEventListener('click', () => {
+  scores = { 1: 0, 2: 0 };
+  updateScores();
+});
+
+function launchConfetti(){
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  document.body.appendChild(layer);
+  const colors = ['#D8A751','#E7BC6C','#D9799A'];
+  for (let i = 0; i < 26; i++){
+    const b = document.createElement('div');
+    b.className = 'bit';
+    const size = 5 + Math.random() * 6;
+    b.style.width = size + 'px';
+    b.style.height = (size * (1 + Math.random())) + 'px';
+    b.style.left = Math.random() * 100 + '%';
+    b.style.background = colors[Math.floor(Math.random() * colors.length)];
+    b.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+    layer.appendChild(b);
+  }
+  setTimeout(() => layer.remove(), 3200);
+}
+
+renderNames();
+updateScores();
+setPhase('setup');
+</script>
+</body>
+</html>
